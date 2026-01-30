@@ -4,17 +4,17 @@
 
 
 serviceAccount:
-  gcpServiceAccount: "multikueue-bootstrapper@gunsnroses-462706.iam.gserviceaccount.com"
+  gcpServiceAccount: "multikueue-bootstrapper@your_project_id.iam.gserviceaccount.com"
 
 workers:
   - name: worker-usc1
     location: "us-central1"
-    projectId: gunsnroses-462706
+    projectId: your_project_id
     secretName: "multikueue-kubeconfig-worker-usc1"
 
   - name: worker-ase1
     location: "asia-southeast1"
-    projectId: gunsnroses-462706
+    projectId: your_project_id
     secretName: "multikueue-kubeconfig-worker-ase1"
 
 cluster:

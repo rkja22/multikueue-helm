@@ -100,9 +100,12 @@ Repeat these steps for all worker clusters.
 
 2.  **Upgrading the charts:**
 ```bash
-    helm upgrade --install kueue oci://registry.k8s.io/kueue/charts/kueue   --version 0.15.3   --namespace kueue-system -f multikueue-worker/kueue-values.yaml   --wait --timeout 300s
 
-    helm upgrade --install worker-kueue multikueue-worker/ --namespace kueue-system  --wait --timeout 300s
+curl -L https://github.com/kubernetes-sigs/kueue/releases/download/v0.16.0/manifests.yaml   | yq 'select(.kind == "CustomResourceDefinition")'   | kubectl apply --server-side -f - --force-conflicts
+
+helm upgrade --install kueue oci://registry.k8s.io/kueue/charts/kueue   --version 0.16.0   --namespace kueue-system -f multikueue-worker/kueue-values.yaml   --wait --atomic --timeout 300s
+
+helm upgrade --install worker-kueue multikueue-worker/ --namespace kueue-system  --wait --atomic --timeout 300s
 ```
 
 ### Phase 2: Deploy to Manager Cluster
@@ -148,9 +151,12 @@ helm install manager-kueue multikueue-manager   --namespace kueue-system   --wai
 
 2.  **Upgrading the charts:**
 ```bash
-    helm upgrade --install kueue oci://registry.k8s.io/kueue/charts/kueue   --version 0.15.3   --namespace kueue-system  -f multikueue-manager/kueue-values.yaml   --wait --timeout 300s
 
-    helm upgrade --install manager-kueue multikueue-manager   --namespace kueue-system   --wait --timeout 300s
+curl -L https://github.com/kubernetes-sigs/kueue/releases/download/v0.16.0/manifests.yaml   | yq 'select(.kind == "CustomResourceDefinition")'   | kubectl apply --server-side -f - --force-conflicts
+
+helm upgrade --install kueue oci://registry.k8s.io/kueue/charts/kueue   --version 0.16.0   --namespace kueue-system -f multikueue-manager/kueue-values.yaml   --wait --atomic --timeout 300s
+
+helm upgrade --install manager-kueue multikueue-manager/ --namespace kueue-system  --wait --atomic --timeout 300s
 ```
 
 -----
