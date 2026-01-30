@@ -1,0 +1,6 @@
+apiVersion: v2
+name: multikueue-manager
+description: A wrapper chart for Kueue manager with custom configuration and MultiKueue setup
+type: application
+version: 0.1.0
+appVersion: "0.15.3"

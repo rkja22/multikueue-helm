@@ -1,0 +1,88 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: "{{ .Values.resourceflavor.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  nodeLabels:
+    cloud.google.com/gke-nodepool: gpu-l4-pool-1
+    cloud.google.com/gke-accelerator: nvidia-l4
+      # cloud.google.com/gke-nodepool: "gpu-a3-spot-pool-1" # UPDATE THIS to your A3 pool name
+      # cloud.google.com/gke-accelerator: "nvidia-h100-80gb"    # The specific H100 label
+      # cloud.google.com/machine-family: "a3"                   # Ensures A3 VMs
+      # topology.kubernetes.io/zone: "us-central1-a"
+  tolerations:
+  - key: "nvidia.com/gpu"
+    operator: "Exists"
+    effect: "NoSchedule"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: "{{ .Values.clusterqueue.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  namespaceSelector: {} # match all.
+  resourceGroups:
+  - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+    flavors:
+    - name: "{{ .Values.resourceflavor.name }}"
+      resources:
+      - name: "cpu"
+        nominalQuota: 100
+      - name: "memory"
+        nominalQuota: 1024Gi
+      - name: "nvidia.com/gpu"
+        nominalQuota: 10
+  admissionChecksStrategy:
+    admissionChecks:
+      - name: "sample-prov"
+        # onFlavors: [{{ .Values.resourceflavor.name | quote }}]
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  namespace: "default"
+  name: "{{ .Values.localqueue.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  clusterQueue: "{{ .Values.clusterqueue.name }}"
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: AdmissionCheck
+metadata:
+  name: sample-prov
+spec:
+  controllerName: kueue.x-k8s.io/provisioning-request
+  parameters:
+    apiGroup: kueue.x-k8s.io
+    kind: ProvisioningRequestConfig
+    name: prov-test-config
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ProvisioningRequestConfig
+metadata:
+  name: prov-test-config
+spec:
+  provisioningClassName: "best-effort-atomic-scale-up.autoscaling.x-k8s.io"
+  parameters:
+    nodeSelector: '{"cloud.google.com/gke-nodepool":"gpu-l4-pool-1","cloud.google.com/gke-accelerator":"nvidia-l4"}'
+  managedResources:
+  - nvidia.com/gpu
+  retryStrategy:
+    backoffLimitCount: 1
+    backoffBaseSeconds: 10
+    backoffMaxSeconds: 60

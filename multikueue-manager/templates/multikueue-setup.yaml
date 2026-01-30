@@ -1,0 +1,102 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: "{{ .Values.resourceflavor.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: "{{ .Values.clusterqueue.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  namespaceSelector: {} # match all.
+  resourceGroups:
+  - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+    flavors:
+    - name: "{{ .Values.resourceflavor.name }}"
+      resources:
+      - name: "cpu"
+        # CPU
+        nominalQuota: {{ .Values.clusterqueue.resources.cpu }}
+      - name: "memory"
+        # Memory
+        nominalQuota: {{ .Values.clusterqueue.resources.memory }}
+      - name: "nvidia.com/gpu"
+        # GPU
+        nominalQuota: {{ .Values.clusterqueue.resources.gpu }}  
+  admissionChecksStrategy:
+    admissionChecks:
+    - name: "{{ .Values.admissioncheck.name }}"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  namespace: "default"
+  name: "{{ .Values.localqueue.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  clusterQueue: "{{ .Values.clusterqueue.name }}"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: AdmissionCheck
+metadata:
+  name: "{{ .Values.admissioncheck.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  controllerName: kueue.x-k8s.io/multikueue
+  parameters:
+    apiGroup: kueue.x-k8s.io
+    kind: MultiKueueConfig
+    name: "{{ .Values.multikueueconfig.name }}"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: MultiKueueConfig
+metadata:
+  name: "{{ .Values.multikueueconfig.name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
+spec:
+  clusters:
+  # Loop through the workers list to register them in the config
+  {{- range .Values.workers }}
+  - "{{ .name }}"
+  {{- end }}
+---
+# Loop through the workers list to create a MultiKueueCluster object for each
+{{- range .Values.workers }}
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: MultiKueueCluster
+metadata:
+  name: "{{ .name }}"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: {{ $.Release.Name }}
+    meta.helm.sh/release-namespace: {{ $.Release.Namespace }}
+spec:
+  clusterSource:
+    kubeConfig:
+      locationType: Secret
+      location: "{{ .secretName }}"
+---
+{{- end }}

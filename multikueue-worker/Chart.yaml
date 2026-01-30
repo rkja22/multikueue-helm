@@ -1,0 +1,6 @@
+apiVersion: v2
+name: multikueue-worker
+description: A wrapper chart for Kueue worker with custom configuration
+type: application
+version: 0.1.0
+appVersion: "0.15.3"

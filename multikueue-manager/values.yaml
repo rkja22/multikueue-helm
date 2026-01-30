@@ -1,0 +1,41 @@
+# Default values for multikueue-chart.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+
+serviceAccount:
+  gcpServiceAccount: "multikueue-bootstrapper@gunsnroses-462706.iam.gserviceaccount.com"
+
+workers:
+  - name: worker-usc1
+    location: "us-central1"
+    projectId: gunsnroses-462706
+    secretName: "multikueue-kubeconfig-worker-usc1"
+
+  - name: worker-ase1
+    location: "asia-southeast1"
+    projectId: gunsnroses-462706
+    secretName: "multikueue-kubeconfig-worker-ase1"
+
+cluster:
+  name: "test"
+
+resourceflavor:
+  name: "default-flavor"
+
+clusterqueue:
+  name: "cluster-queue"
+  resources:
+    cpu: 100
+    memory: "1024Gi"
+    gpu: 20
+
+
+localqueue:
+  name: "user-queue"
+
+admissioncheck:
+  name: "sample-multikueue"
+
+multikueueconfig:
+  name: "multikueue-test"

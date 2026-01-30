@@ -1,0 +1,6 @@
+# Ignore specific directories and files
+*.kubeconfig
+
+gke_gcloud_auth_plugin_cache
+gke_gcloud_auth_plugin_cache
+gke_gcloud_auth_plugin_cache

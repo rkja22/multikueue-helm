@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-kueue-test
+  namespace: default
+  labels:
+    app: nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+        kueue.x-k8s.io/queue-name: user-queue
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest
+        resources:
+          limits:
+            nvidia.com/gpu: "1"  # GPU must often be specified in limits
+          requests:
+            nvidia.com/gpu: "1"  # explicit request for Kueue/Scheduler
+            cpu: "100m"
+            memory: "200Mi"
+        ports:
+        - containerPort: 80
